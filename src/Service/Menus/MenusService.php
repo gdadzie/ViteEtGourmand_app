@@ -39,19 +39,13 @@ class MenusService
     //=======================================================================
     public function createMenu(array $data, array $files)
     {
-        $compositionNouveaux = [
-            'entree'  => trim((string)($data['composition']['entree'] ?? '')),
-            'plat'    => trim((string)($data['composition']['plat'] ?? '')),
-            'dessert' => trim((string)($data['composition']['dessert'] ?? '')),
-        ];
-
         $platsExistants = $this->platsRepo->findByIds($data['plats_existants'] ?? []);
         $typesSelectionnes = [];
         foreach ($platsExistants as $platExistant) {
+            if (trim((string) $platExistant->getImagePlat()) === '') {
+                throw new \Exception('Le plat « ' . $platExistant->getNomPlat() . ' » doit avoir une image avant d’être ajouté à un menu.');
+            }
             $typesSelectionnes[$platExistant->getTypePlat()] = true;
-        }
-        foreach ($compositionNouveaux as $type => $nom) {
-            if ($nom !== '') $typesSelectionnes[$type] = true;
         }
 
         if (!isset($typesSelectionnes['entree'], $typesSelectionnes['plat'], $typesSelectionnes['dessert'])) {
@@ -125,27 +119,9 @@ class MenusService
         if ($imageNom !== null && $imageMime !== null && $imageContent !== null) {
             $this->mediaRepo->save('menu', (int) $menu->getIdMenu(), $imageNom, $imageMime, $imageContent);
         }
-
         foreach ($platsExistants as $platExistant) {
             if (!$this->platsRepo->attachToMenu($menu->getIdMenu(), (int) $platExistant->getIdPlat())) {
                 throw new \Exception('Impossible d\'ajouter un plat existant au menu.');
-            }
-        }
-
-        foreach ($compositionNouveaux as $type => $nom) {
-            if ($nom === '') continue;
-
-            $plat = new Plats();
-            $plat->setNomPlat($nom);
-            $plat->setTypePlat($type);
-            $plat->setIdMenu($menu->getIdMenu());
-
-            if (!$this->platsRepo->createPlat($plat)) {
-                throw new \Exception('Impossible d\'enregistrer la composition du menu.');
-            }
-
-            if (!$this->platsRepo->attachToMenu($menu->getIdMenu(), (int) $plat->getIdPlat())) {
-                throw new \Exception('Impossible d\'ajouter le nouveau plat au menu.');
             }
         }
 
@@ -178,6 +154,18 @@ class MenusService
         }
 
         return $this->menusRepo->readById($id);
+    }
+
+    /** @return array<int, array{id:int, filename:string}> */
+    public function getGalleryImages(int $menuId): array
+    {
+        return $this->mediaRepo->findMenuGallery($menuId);
+    }
+
+    /** Les trois visuels du menu sont ceux des plats sélectionnés. */
+    public function getMenuPlats(int $menuId): array
+    {
+        return $this->platsRepo->findByMenuId($menuId);
     }
 
     //=======================================================================
@@ -275,7 +263,6 @@ class MenusService
         if ($updated && $imageMime !== null && $imageContent !== null) {
             $this->mediaRepo->save('menu', $id, $imageNom, $imageMime, $imageContent);
         }
-
         return $updated;
     }
 
@@ -291,8 +278,48 @@ class MenusService
         $deleted = $this->menusRepo->delete($id);
         if ($deleted) {
             $this->mediaRepo->delete('menu', $id);
+            $this->mediaRepo->deleteMenuGallery($id);
         }
 
         return $deleted;
+    }
+
+    /** Enregistre les trois photos nommées de la galerie : entrée, plat et dessert. */
+    private function storeGalleryUploads(int $menuId, array $galleryFiles): void
+    {
+        if (empty($galleryFiles['name']) || !is_array($galleryFiles['name'])) return;
+
+        $allowedMimes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp'];
+        foreach (['entree', 'plat', 'dessert'] as $slot) {
+            if (($galleryFiles['error'][$slot] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) continue;
+            if (($galleryFiles['error'][$slot] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($galleryFiles['tmp_name'][$slot])) {
+                throw new \Exception('Une image de galerie n’a pas pu être envoyée.');
+            }
+
+            $tmp = (string) $galleryFiles['tmp_name'][$slot];
+            $size = (int) ($galleryFiles['size'][$slot] ?? 0);
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime = finfo_file($finfo, $tmp);
+            finfo_close($finfo);
+            if (!isset($allowedMimes[$mime]) || $size <= 0 || $size > 5 * 1024 * 1024) {
+                throw new \Exception('Chaque image de galerie doit être au format JPG, PNG, GIF ou WEBP et peser 5 Mo maximum.');
+            }
+
+            $content = file_get_contents($tmp);
+            if ($content === false) throw new \Exception('Lecture impossible d’une image de galerie.');
+            $filename = uniqid('menu_gallery_', true) . '.' . $allowedMimes[$mime];
+            $this->mediaRepo->saveMenuGalleryImage($menuId, $slot, $filename, $mime, $content);
+        }
+    }
+
+    /** Traite les cases de suppression choisies depuis le formulaire de modification. */
+    private function deleteRequestedGalleryImages(int $menuId, mixed $requestedSlots): void
+    {
+        if (!is_array($requestedSlots)) return;
+        foreach (['entree', 'plat', 'dessert'] as $slot) {
+            if (in_array($slot, $requestedSlots, true)) {
+                $this->mediaRepo->deleteMenuGallerySlot($menuId, $slot);
+            }
+        }
     }
 }

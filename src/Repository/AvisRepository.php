@@ -117,9 +117,10 @@ class AvisRepository
     public function readAll(): array
     {
         $stmt = $this->conn->query("
-            SELECT *
-            FROM avis
-            ORDER BY id_avis DESC
+            SELECT a.*, TRIM(CONCAT(u.prenom, ' ', u.nom)) AS nom_utilisateur
+            FROM avis a
+            LEFT JOIN utilisateurs u ON u.id_utilisateur = a.id_utilisateur
+            ORDER BY a.id_avis DESC
         ");
 
         $dataList = $stmt->fetchAll(PDO::FETCH_ASSOC);

@@ -32,13 +32,20 @@ $stats = $stats ?? [
 
     <!-- En-tête du tableau de bord -->
     <div class="topbar p-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
-        <div>
+        <div class="d-flex align-items-center gap-3">
+            <?php if (!empty($_SESSION['has_profile_photo'])): ?>
+                <img class="dashboard-profile-avatar" src="/index.php?page=media_image&amp;type=profil&amp;id=<?= (int) ($_SESSION['id_utilisateur'] ?? 0) ?>" alt="Photo de profil de <?= $e($prenom) ?>">
+            <?php else: ?>
+                <div class="dashboard-profile-initial" aria-hidden="true"><?= $e(mb_strtoupper(mb_substr($prenom ?: 'U', 0, 1))) ?></div>
+            <?php endif; ?>
+            <div>
             <div class="d-flex align-items-center mb-1">
                 <span class="brand-dot"></span>
                 <h1 class="page-title mb-0">Mon espace utilisateur</h1>
             </div>
             <div class="muted">
                 Bonjour <?= $e(trim($prenom . ' ' . $nom)) ?: '👋' ?> — gérez vos commandes, votre profil et vos avis.
+            </div>
             </div>
         </div>
 
@@ -82,25 +89,7 @@ $stats = $stats ?? [
     <!-- Cartes principales -->
     <div class="row g-4">
 
-        <div class="col-12 col-md-6 col-lg-4">
-            <a class="quick-link" href="?page=ma_messagerie">
-                <div class="card card-tile h-100">
-                    <div class="card-body p-4">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="icon-badge"><i class="bi bi-chat-dots fs-4 accent"></i></div>
-                            <div>
-                                <h5 class="card-title mb-0">Ma messagerie</h5>
-                                <div class="muted small">Vos échanges avec Vite &amp; Gourmand</div>
-                            </div>
-                        </div>
-                        <p class="card-text muted mb-0">Consultez les réponses de l’équipe et répondez directement dans la conversation.</p>
-                    </div>
-                    <div class="card-footer bg-transparent border-0 px-4 pb-4">
-                        <span class="btn btn-accent text-white w-100">Ouvrir <i class="bi bi-arrow-right ms-1"></i></span>
-                    </div>
-                </div>
-            </a>
-        </div>
+
 
         <!-- Voir les menus -->
         <div class="col-12 col-md-6 col-lg-4">
@@ -130,32 +119,7 @@ $stats = $stats ?? [
         </div>
 
 
-        <!-- Mes commandes -->
-        <div class="col-12 col-md-6 col-lg-4">
-            <a class="quick-link" href="?page=mes_commandes">
-                <div class="card card-tile h-100">
-                    <div class="card-body p-4">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="icon-badge">
-                                <i class="bi bi-bag-check fs-4 accent"></i>
-                            </div>
-                            <div>
-                                <h5 class="card-title mb-0">Mes commandes</h5>
-                                <div class="muted small">Voir toutes vos commandes + détails</div>
-                            </div>
-                        </div>
-                        <p class="card-text muted mb-0">
-                            Accédez à l’historique complet de vos commandes, au détail, et aux actions disponibles.
-                        </p>
-                    </div>
-                    <div class="card-footer bg-transparent border-0 px-4 pb-4">
-                        <span class="btn btn-accent text-white w-100">
-                            Ouvrir <i class="bi bi-arrow-right ms-1"></i>
-                        </span>
-                    </div>
-                </div>
-            </a>
-        </div>
+
 
         <!-- Modifier mon profil -->
         <div class="col-12 col-md-6 col-lg-4">
@@ -234,6 +198,26 @@ $stats = $stats ?? [
                     </ul>
                 </div>
             </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="quick-link" href="?page=ma_messagerie">
+                <div class="card card-tile h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="icon-badge"><i class="bi bi-chat-dots fs-4 accent"></i></div>
+                            <div>
+                                <h5 class="card-title mb-0">Ma messagerie</h5>
+                                <div class="muted small">Vos échanges avec Vite &amp; Gourmand</div>
+                            </div>
+                        </div>
+                        <p class="card-text muted mb-0">Consultez les réponses de l’équipe et répondez directement dans la conversation.</p>
+                    </div>
+                    <div class="card-footer bg-transparent border-0 px-4 pb-4">
+                        <span class="btn btn-accent text-white w-100">Ouvrir <i class="bi bi-arrow-right ms-1"></i></span>
+                    </div>
+                </div>
+            </a>
         </div>
 
         <!-- Déconnexion -->

@@ -22,10 +22,10 @@
     <section class="row g-4 align-items-center justify-content-center px-2 px-md-4 py-4">
 
         <div class="col-12 col-md-3 align-self-start mt-5">
-            <img class="frame-img" src="assets/images/images/menu_noel_1.jpg" alt="Menu Noël">
+            <img class="frame-img about-image" src="assets/images/images/menu_noel_2.jpg" alt="Menu Noël">
         </div>
-        <div class="col-12 col-md-3 align-self-center">
-            <img class="frame-img" src="assets/images/images/menu_noel_1.jpg" alt="Menu Noël">
+        <div class="col-12 col-md-3 align-self-end mt-5">
+            <img class="frame-img about-image" src="assets/images/images/menu_noel_1.jpg" alt="Menu Noël">
         </div>
 
         <div class="col-12 col-md-6">
@@ -59,41 +59,39 @@
     <hr class="section-divider">
 
     <!-- ÉQUIPE -->
-    <section class="section-slab bg-tint">
+    <section class="section-slab bg-tint team-section">
         <div class="container px-2 px-md-4 text-center">
 
             <h3 class="h-title mb-4 titre-h3">Notre Équipe Gourmand</h3>
 
             <div class="row justify-content-center g-4">
 
-                <div class="col-12 col-md-4">
-                    <div class="team-card">
-                        <img src="assets/images/avatars/jose-pdg-vite-et-gourmand.jpg"
-                             class="team-photo bubble-photo"
-                             alt="José Almeida">
-
-                        <h4 class="mt-3 mb-2">José Almeida</h4>
-
-                        <span class="role-badge">
-                            <i class="bi bi-briefcase"></i>
-                            Co-fondateur & Directeur Général
-                        </span>
-                    </div>
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <article class="team-bubble">
+                        <div class="team-speech-bubble">
+                            <h4>José Almeida</h4>
+                            <p><i class="bi bi-briefcase me-1"></i>Co-fondateur &amp; Directeur Général</p>
+                        </div>
+                        <div class="team-bubble__portrait">
+                            <img src="assets/images/avatars/jose-pdg-vite-et-gourmand.jpg"
+                                 class="team-photo"
+                                 alt="Portrait de José Almeida">
+                        </div>
+                    </article>
                 </div>
 
-                <div class="col-12 col-md-4">
-                    <div class="team-card">
-                        <img src="assets/images/avatars/julie-pdg-vite-et-gourmand.jpg"
-                             class="team-photo bubble-photo"
-                             alt="Julie Fernandes">
-
-                        <h4 class="mt-3 mb-2">Julie Fernandes</h4>
-
-                        <span class="role-badge">
-                            <i class="bi bi-egg-fried"></i>
-                            Co-fondatrice & Directrice Culinaire
-                        </span>
-                    </div>
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <article class="team-bubble">
+                        <div class="team-speech-bubble">
+                            <h4>Julie Fernandes</h4>
+                            <p><i class="bi bi-egg-fried me-1"></i>Co-fondatrice &amp; Directrice Culinaire</p>
+                        </div>
+                        <div class="team-bubble__portrait">
+                            <img src="assets/images/avatars/julie-pdg-vite-et-gourmand.jpg"
+                                 class="team-photo"
+                                 alt="Portrait de Julie Fernandes">
+                        </div>
+                    </article>
                 </div>
 
             </div>
@@ -111,9 +109,20 @@
                 Avis de nos clients
             </h2>
 
-            <div class="row g-4">
+            <div class="row g-4 mt-4 justify-content-center">
 
                 <?php if (!empty($avisValides)): ?>
+
+                    <?php
+                    // La largeur dépend du nombre réel d'avis afin d'éviter les
+                    // espaces vides à droite lorsqu'il y en a moins de quatre.
+                    $nombreAvis = count($avisValides);
+                    $classeColonneAvis = match (true) {
+                        $nombreAvis === 1 => 'col-12 col-md-9 col-lg-6',
+                        $nombreAvis === 2 => 'col-12 col-md-6 col-lg-5',
+                        default => 'col-12 col-md-6 col-lg-4 col-xl-3',
+                    };
+                    ?>
 
                     <?php foreach ($avisValides as $avis): ?>
 
@@ -125,9 +134,9 @@
                         $avatarNumero = ((int) $avis->getIdAvis() % 4) + 1;
                         ?>
 
-                        <div class="col-12 col-md-3">
+                        <div class="<?= $classeColonneAvis ?>">
 
-                            <div class="review-card h-100">
+                            <div class="h-100">
 
                                 <div class="d-flex align-items-start">
 

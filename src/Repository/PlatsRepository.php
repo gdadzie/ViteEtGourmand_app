@@ -90,6 +90,23 @@ class PlatsRepository
         return $stmt->fetchAll(PDO::FETCH_CLASS, Plats::class);
     }
 
+    /** Retourne les plats associés à un menu, avec leur image déjà enregistrée. */
+    public function findByMenuId(int $menuId): array
+    {
+        $sql = $this->getPlatsSelect() . '
+            INNER JOIN menus_plats mp ON mp.id_plat = p.id_plat
+            WHERE mp.id_menu = :id_menu
+            ORDER BY CASE p.type_plat
+                WHEN "entree" THEN 1
+                WHEN "plat" THEN 2
+                WHEN "dessert" THEN 3
+                ELSE 4
+            END, p.nom_plat';
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute(['id_menu' => $menuId]);
+        return $stmt->fetchAll(PDO::FETCH_CLASS, Plats::class);
+    }
+
     public function attachToMenu(int $idMenu, int $idPlat): bool
     {
         $stmt = $this->conn->prepare(

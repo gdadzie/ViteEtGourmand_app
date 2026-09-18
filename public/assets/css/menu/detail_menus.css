@@ -221,7 +221,22 @@ h1,h2,h3,h4,h5{
     margin: 16px 0;
 }
 
+.menu-gallery{
+    border-top: 1px solid rgba(170,109,39,.18);
+}
+.menu-gallery-image{
+    border-radius: 12px;
+    display: block;
+    height: 180px;
+    object-fit: cover;
+    width: 100%;
+}
+.menu-gallery-image:hover{
+    filter: brightness(.9);
+}
+
 @media (max-width: 576px){
     .menu-media{ height: 260px; }
     .content{ padding: 16px; }
+    .menu-gallery-image{ height: 130px; }
 }

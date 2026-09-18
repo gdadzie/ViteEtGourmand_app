@@ -140,6 +140,30 @@ unset($_SESSION['success'], $_SESSION['error']);
 
                         </div>
 
+                        <fieldset class="border rounded-3 p-3 mb-4">
+                            <legend class="float-none w-auto px-2 fs-6 fw-semibold mb-0">Images de la composition</legend>
+                            <p class="form-text mt-0">Ces miniatures viennent automatiquement des plats sélectionnés. Pour modifier une image, ouvrez la gestion des plats.</p>
+                            <div class="row g-3">
+                                <?php foreach (($menuPlats ?? []) as $plat): ?>
+                                    <?php
+                                    $slot = (string) $plat->getTypePlat();
+                                    $label = ['entree' => 'Entrée', 'plat' => 'Plat', 'dessert' => 'Dessert'][$slot] ?? 'Plat';
+                                    $hasImage = (string) ($plat->getImagePlat() ?? '') !== '';
+                                    ?>
+                                    <div class="col-12 col-md-4">
+                                        <div class="border rounded-3 p-2 h-100 bg-light">
+                                            <div class="fw-semibold mb-2"><?= $label ?> · <?= htmlspecialchars((string) $plat->getNomPlat()) ?></div>
+                                            <?php if ($hasImage): ?>
+                                                <img class="img-fluid rounded d-block" style="height: 130px; object-fit: cover; width: 100%;" src="/index.php?page=media_image&amp;type=plat&amp;id=<?= (int) $plat->getIdPlat() ?>&amp;name=<?= rawurlencode((string) $plat->getImagePlat()) ?>" alt="<?= $label ?> : <?= htmlspecialchars((string) $plat->getNomPlat()) ?>">
+                                            <?php else: ?>
+                                                <div class="border rounded text-muted small d-grid" style="height: 130px; place-items: center;">Aucune image enregistrée pour ce plat</div>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </fieldset>
+
 
                         <!-- TITRE -->
 

@@ -14,11 +14,13 @@ final class MediaController
         $type = (string) ($_GET['type'] ?? '');
         $id = (int) ($_GET['id'] ?? 0);
 
-        if (!in_array($type, ['menu', 'plat'], true) || $id <= 0) {
+        if (!in_array($type, ['menu', 'plat', 'menu_gallery', 'profil'], true) || $id <= 0) {
             $this->notFound();
         }
 
-        $media = $this->mediaRepository->find($type, $id);
+        $media = $type === 'menu_gallery'
+            ? $this->mediaRepository->findMenuGalleryImage($id)
+            : $this->mediaRepository->find($type, $id);
         if ($media) {
             header('Content-Type: ' . $media['mime_type']);
             header('Cache-Control: public, max-age=86400');

@@ -8,6 +8,7 @@ use Entity\Utilisateurs;
 use Repository\UtilisateursRepository;
 use Repository\VillesRepository;
 use Repository\PasswordResetRepository;
+use Repository\MediaRepository;
 use Service\MailService;
 
 class AuthService
@@ -15,6 +16,7 @@ class AuthService
     private UtilisateursRepository $userRepo;
     private $villesRepo;
     private PasswordResetRepository $passwordResetRepo;
+    private MediaRepository $mediaRepository;
 
     public function __construct()
     {
@@ -27,6 +29,7 @@ class AuthService
         $this->userRepo = new UtilisateursRepository($pdo);
         $this->villesRepo = new VillesRepository($pdo);
         $this->passwordResetRepo = new PasswordResetRepository($pdo);
+        $this->mediaRepository = new MediaRepository($pdo);
     }
 
     /**
@@ -60,6 +63,7 @@ class AuthService
         $_SESSION['email'] = $user->getEmail();
         $_SESSION['nom'] = $user->getNom();
         $_SESSION['prenom'] = $user->getPrenom();
+        $_SESSION['has_profile_photo'] = $this->mediaRepository->find('profil', (int) $user->getIdUtilisateur()) !== null;
 
         $redirect = match ($user->getIdRole()) {
             1 => 'index.php?page=espace_utilisateur',
@@ -79,7 +83,7 @@ class AuthService
      * INSCRIPTION (RGPD AJOUTÃ‰)
      * =========================
      */
-    public function register(array $data, bool $rgpd): array
+    public function register(array $data, bool $rgpd, ?array $photoProfil = null): array
     {
         // =========================
         // RGPD CHECK
@@ -99,6 +103,12 @@ class AuthService
         $codePostal = trim($data['code_postal'] ?? '');
         $email = trim($data['email'] ?? '');
         $mdp = $data['mdp'] ?? '';
+
+        try {
+            $photo = $this->prepareProfilePhoto($photoProfil);
+        } catch (\InvalidArgumentException $exception) {
+            return ['success' => false, 'message' => $exception->getMessage()];
+        }
 
         if (!self::isStrongPassword($mdp)) {
             return ['success' => false, 'message' => 'Le mot de passe doit contenir au moins 10 caractères, une majuscule, une minuscule, un chiffre et un caractère spécial.'];
@@ -151,6 +161,18 @@ class AuthService
                 'success' => false,
                 'message' => 'Une erreur est survenue lors de la crÃ©ation du compte.'
             ];
+        }
+
+        // La photo reste facultative : on ne crée aucun média lorsqu'aucun fichier
+        // n'a été choisi. Le LONGBLOB la rend persistante sur Heroku.
+        if ($photo !== null) {
+            $this->mediaRepository->save(
+                'profil',
+                (int) $user->getIdUtilisateur(),
+                $photo['filename'],
+                $photo['mime'],
+                $photo['content']
+            );
         }
 
         // L'inscription reste valide même si le serveur SMTP est momentanément indisponible.
@@ -250,6 +272,43 @@ class AuthService
     private static function isStrongPassword(string $password): bool
     {
         return (bool) preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{10,}$/', $password);
+    }
+
+    /**
+     * Contrôle le fichier côté serveur, plutôt que de faire confiance à son extension.
+     *
+     * @return array{filename:string,mime:string,content:string}|null
+     */
+    private function prepareProfilePhoto(?array $file): ?array
+    {
+        if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
+            throw new \InvalidArgumentException("La photo de profil n'a pas pu être envoyée.");
+        }
+
+        if ((int) ($file['size'] ?? 0) > 2 * 1024 * 1024) {
+            throw new \InvalidArgumentException('La photo de profil ne doit pas dépasser 2 Mo.');
+        }
+
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+        $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+        if (!isset($extensions[$mime])) {
+            throw new \InvalidArgumentException('Choisissez une image JPG, PNG ou WebP.');
+        }
+
+        $content = file_get_contents($file['tmp_name']);
+        if ($content === false) {
+            throw new \InvalidArgumentException("La photo de profil n'a pas pu être lue.");
+        }
+
+        return [
+            'filename' => 'profil_' . uniqid('', true) . '.' . $extensions[$mime],
+            'mime' => $mime,
+            'content' => $content,
+        ];
     }
 
     /**

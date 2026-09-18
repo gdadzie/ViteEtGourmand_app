@@ -24,13 +24,20 @@ $nom    = $nom    ?? ($_SESSION['nom'] ?? '');    // optionnel
 
     <!-- En-tête du tableau de bord -->
     <div class="topbar p-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
-        <div>
+        <div class="d-flex align-items-center gap-3">
+            <?php if (!empty($_SESSION['has_profile_photo'])): ?>
+                <img class="dashboard-profile-avatar" src="/index.php?page=media_image&amp;type=profil&amp;id=<?= (int) ($_SESSION['id_utilisateur'] ?? 0) ?>" alt="Photo de profil de <?= $e($prenom) ?>">
+            <?php else: ?>
+                <div class="dashboard-profile-initial" aria-hidden="true"><?= $e(mb_strtoupper(mb_substr($prenom ?: 'U', 0, 1))) ?></div>
+            <?php endif; ?>
+            <div>
             <div class="d-flex align-items-center mb-1">
                 <span class="brand-dot"></span>
                 <h1 class="page-title mb-0">Mon espace admin</h1>
             </div>
             <div class="muted">
                 Bonjour <?= $e(trim($prenom . ' ' . $nom)) ?: '👋' ?> — gérez vos commandes, votre profil et vos avis.
+            </div>
             </div>
         </div>
 

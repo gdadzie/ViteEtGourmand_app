@@ -59,38 +59,39 @@
                             <legend class="float-none w-auto px-2 fs-6 fw-semibold mb-0">
                                 <i class="bi bi-card-checklist me-1"></i> Composition du menu
                             </legend>
-                            <p class="form-text mt-0 mb-3">Indiquez au minimum une entr&eacute;e, un plat et un dessert.</p>
+                            <p class="form-text mt-0 mb-3">Sélectionnez au minimum une entrée, un plat et un dessert. Leurs images seront automatiquement utilisées dans le menu.</p>
 
-                            <label class="form-label" for="plats-existants">Ajouter des plats existants</label>
-                            <select id="plats-existants" name="plats_existants[]" class="form-select mb-2" multiple size="6" aria-describedby="aide-plats-existants">
+                            <label class="form-label" for="plats-existants">Choisir un ou plusieurs plats existants</label>
+                            <div class="row g-2 align-items-end">
+                                <div class="col-12 col-md-8">
+                                    <select id="plats-existants" class="form-select" multiple size="6" aria-describedby="aide-plats-existants">
                                 <?php if (empty($platsDisponibles)): ?>
                                     <option disabled>Aucun plat existant pour le moment</option>
                                 <?php else: ?>
                                     <?php foreach ($platsDisponibles as $platDisponible): ?>
-                                        <option value="<?= (int) $platDisponible->getIdPlat() ?>">
-                                            [<?= htmlspecialchars($platDisponible->getTypePlat() ?? '') ?>] <?= htmlspecialchars($platDisponible->getNomPlat() ?? '') ?>
+                                        <?php $hasImagePlat = trim((string) $platDisponible->getImagePlat()) !== ''; ?>
+                                        <option value="<?= (int) $platDisponible->getIdPlat() ?>" data-type="<?= htmlspecialchars($platDisponible->getTypePlat() ?? '') ?>" <?= $hasImagePlat ? '' : 'disabled' ?>>
+                                            [<?= htmlspecialchars($platDisponible->getTypePlat() ?? '') ?>] <?= htmlspecialchars($platDisponible->getNomPlat() ?? '') ?><?= $hasImagePlat ? '' : ' — image manquante' ?>
                                         </option>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
-                            </select>
-                            <p id="aide-plats-existants" class="form-text mb-3">Maintenez Ctrl (Windows) ou Cmd (Mac) pour s&eacute;lectionner plusieurs plats.</p>
-
-                            <p class="form-text mb-2">Ou cr&eacute;ez de nouveaux plats :</p>
-
-                            <div class="row g-3">
-                                <div class="col-12 col-md-4">
-                                    <label class="form-label" for="composition-entree">Entr&eacute;e</label>
-                                    <input type="text" id="composition-entree" name="composition[entree]" class="form-control" placeholder="Ex : Velout&eacute; de saison">
+                                    </select>
                                 </div>
                                 <div class="col-12 col-md-4">
-                                    <label class="form-label" for="composition-plat">Plat</label>
-                                    <input type="text" id="composition-plat" name="composition[plat]" class="form-control" placeholder="Ex : Filet de saumon">
-                                </div>
-                                <div class="col-12 col-md-4">
-                                    <label class="form-label" for="composition-dessert">Dessert</label>
-                                    <input type="text" id="composition-dessert" name="composition[dessert]" class="form-control" placeholder="Ex : Tarte aux fruits">
+                                    <button id="ajouter-plats" type="button" class="btn btn-outline-primary w-100">
+                                        <i class="bi bi-plus-circle me-1"></i> Ajouter au menu
+                                    </button>
                                 </div>
                             </div>
+                            <p id="aide-plats-existants" class="form-text mb-2">Sélectionnez un ou plusieurs plats avec image, puis cliquez sur « Ajouter au menu ».</p>
+
+                            <div class="border rounded-3 bg-light p-3 mb-3" aria-live="polite">
+                                <div class="fw-semibold small mb-2"><i class="bi bi-list-check me-1"></i> Plats ajoutés à ce menu</div>
+                                <div id="plats-ajoutes" class="d-flex flex-wrap gap-2">
+                                    <span id="aucun-plat-ajoute" class="text-muted small">Aucun plat existant ajouté pour le moment.</span>
+                                </div>
+                            </div>
+
                         </fieldset>
 
                         <div class="row">
@@ -138,10 +139,11 @@
 
                         <!-- Image du menu -->
                         <div class="mb-4">
-                            <label class="form-label">Ajouter une image</label>
+                            <label class="form-label">Image principale</label>
                             <input type="file" name="image_menu" class="form-control" accept="image/*">
                             <div class="form-text">Formats acceptés : jpg, png, gif. Max 5 Mo.</div>
                         </div>
+
 
                         <!-- Boutons -->
                         <div class="d-flex justify-content-between align-items-center">
@@ -163,6 +165,58 @@
         </div>
     </div>
 </div>
+
+<script>
+// Cette petite interface transforme la liste de plats en une composition claire :
+// seules les lignes ajoutées ci-dessous envoient les identifiants au PHP au submit.
+(() => {
+    const source = document.getElementById('plats-existants');
+    const addButton = document.getElementById('ajouter-plats');
+    const target = document.getElementById('plats-ajoutes');
+    const emptyMessage = document.getElementById('aucun-plat-ajoute');
+    if (!source || !addButton || !target || !emptyMessage) return;
+
+    const updateEmptyMessage = () => {
+        emptyMessage.classList.toggle('d-none', target.querySelectorAll('[data-plat-id]').length > 0);
+    };
+
+    addButton.addEventListener('click', () => {
+        [...source.selectedOptions].forEach((option) => {
+            const id = option.value;
+            if (!id || target.querySelector(`[data-plat-id="${CSS.escape(id)}"]`)) return;
+
+            const item = document.createElement('div');
+            item.className = 'badge text-bg-white border text-dark d-inline-flex align-items-center gap-2 py-2 px-2';
+            item.dataset.platId = id;
+
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'plats_existants[]';
+            input.value = id;
+
+            const label = document.createElement('span');
+            label.textContent = option.textContent.trim();
+
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn-close ms-1';
+            remove.setAttribute('aria-label', `Retirer ${option.textContent.trim()} du menu`);
+            remove.addEventListener('click', () => {
+                option.disabled = false;
+                option.selected = false;
+                item.remove();
+                updateEmptyMessage();
+            });
+
+            item.append(input, label, remove);
+            target.appendChild(item);
+            option.disabled = true;
+            option.selected = false;
+        });
+        updateEmptyMessage();
+    });
+})();
+</script>
 
 </body>
 </html>

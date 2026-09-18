@@ -173,7 +173,7 @@ $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
                             <td><?= $e($a->getIdAvis()) ?></td>
 
                             <!-- USER -->
-                            <td><?= $e($a->getIdUtilisateur()) ?></td>
+                            <td><?= $e($a->getNomUtilisateur() ?: 'Client non disponible') ?></td>
 
                             <!-- COMMANDE -->
                             <td>#<?= $e($a->getIdCommande()) ?></td>

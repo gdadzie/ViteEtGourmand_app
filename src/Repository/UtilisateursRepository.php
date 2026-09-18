@@ -29,7 +29,7 @@ class UtilisateursRepository
             (:prenom, :nom, :email, :mdp, :tel, :numero_rue, :nom_rue, :code_postal, :id_ville, :role, :actif)
         ");
 
-        return $stmt->execute([
+        $created = $stmt->execute([
             'prenom'  => $u->getPrenom(),
             'nom'     => $u->getNom(),
             'email'   => $u->getEmail(),
@@ -42,6 +42,14 @@ class UtilisateursRepository
             'role'    => $u->getIdRole(),
             'actif'   => $u->getEstActif()
         ]);
+
+        // L'identifiant généré est nécessaire pour associer la photo facultative
+        // au compte qui vient d'être créé.
+        if ($created) {
+            $u->setIdUtilisateur((int) $this->conn->lastInsertId());
+        }
+
+        return $created;
     }
 
     // =========================================================

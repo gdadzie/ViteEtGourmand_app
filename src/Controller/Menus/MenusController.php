@@ -97,6 +97,7 @@ class MenusController
         // Les images sont servies par la route media_image : elle lit d'abord le
         // stockage persistant en base, puis utilise le fichier local en secours.
         $imagePath = $menu->getImagePath();
+        $menuPlats = $this->menuService->getMenuPlats($id);
 
         $metaTitle = $menu->getTitre() . ' | Vite & Gourmand';
 
@@ -116,6 +117,7 @@ class MenusController
             'metaDescription'  => $metaDescription,
             'metaImage'        => $imagePath,
             'imagePath'        => $imagePath,
+            'menuPlats'        => $menuPlats,
             'menu'             => $menu,
             'horaires'         => $horaires ?? [],
             'cssFiles'         => ['/assets/css/menu/detail_menus.css'],
@@ -190,7 +192,8 @@ class MenusController
         }
 
         View::render('Gestion/Menus/modifier', [
-            'menu' => $menu
+            'menu' => $menu,
+            'menuPlats' => $this->menuService->getMenuPlats($id),
         ]);
     }
 

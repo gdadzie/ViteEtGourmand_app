@@ -75,6 +75,13 @@ body:has(.hero) .hero {
 
 .section-slab { padding: 5rem 0; }
 .section-slab.bg-tint { background: #b77a2d; color: #fff; }
+.team-section {
+    /* container-fluid conserve une petite gouttière Bootstrap : on la compense
+       ici afin que la couleur de la section équipe aille d'un bord à l'autre. */
+    margin-left: calc(var(--bs-gutter-x) * -.5);
+    margin-right: calc(var(--bs-gutter-x) * -.5);
+    width: calc(100% + var(--bs-gutter-x));
+}
 .section-slab.bg-tint .h-title { color: #fff; letter-spacing: .16em; text-transform: uppercase; }
 .section-card, .team-card, .review-card, .card-menu, .filters-card, .page-header {
     border-color: rgba(183, 122, 45, .18);
@@ -82,7 +89,62 @@ body:has(.hero) .hero {
 }
 .section-card, .team-card, .review-card { border-radius: 8px; }
 .frame-img { border-radius: 6px; }
+.about-image {
+    display: block;
+    height: clamp(14rem, 24vw, 21rem);
+    object-fit: cover;
+    width: 100%;
+}
 .role-badge { background: transparent; color: var(--vg-or); }
+
+/* Équipe : portraits ronds et texte placé dans une bulle sous chaque photo. */
+.team-bubble {
+    align-items: center;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-top: 4.75rem;
+    position: relative;
+    text-align: center;
+}
+.team-bubble__portrait {
+    align-items: center;
+    background: rgba(255, 255, 255, .14);
+    border: 2px solid rgba(255, 255, 255, .68);
+    border-radius: 50%;
+    box-shadow: 0 14px 28px rgba(52, 30, 9, .20);
+    display: flex;
+    height: clamp(9.5rem, 16vw, 12.5rem);
+    justify-content: center;
+    padding: .45rem;
+    width: clamp(9.5rem, 16vw, 12.5rem);
+}
+.team-bubble .team-photo {
+    border: 0;
+    box-shadow: none;
+    height: 100%;
+    margin: 0;
+    width: 100%;
+}
+.team-speech-bubble {
+    background: rgba(255, 255, 255, .96);
+    border: 2px solid rgba(255, 255, 255, .88);
+    /* Une bulle BD autonome : carrée, mais avec des angles très doux. */
+    border-radius: 1.8rem 1.8rem 1.8rem .55rem;
+    box-shadow: 0 10px 22px rgba(52, 30, 9, .14);
+    color: #352b21;
+    margin: 0;
+    max-width: 11.5rem;
+    min-height: 5.6rem;
+    padding: 1rem 1.1rem;
+    position: absolute;
+    right: 4%;
+    top: 0;
+    width: 100%;
+}
+.team-speech-bubble h4 { font-size: 1.05rem; font-weight: 700; margin: 0 0 .35rem; }
+.team-speech-bubble p { color: #8f5b24; font-size: .85rem; font-weight: 600; margin: 0; }
 
 .page-header { background: #fff; border-radius: 8px; padding: 2rem; }
 .page-header h1, .menu-title { color: #9c621e; letter-spacing: .08em; text-transform: uppercase; }
@@ -141,4 +203,6 @@ body:has(.hero) .hero {
     }
     body:has(.hero) .hero { min-height: 520px; }
     .section-slab { padding: 3.5rem 0; }
+    .about-image { height: clamp(14rem, 58vw, 20rem); }
+    .team-speech-bubble { right: 6%; }
 }

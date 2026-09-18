@@ -67,7 +67,8 @@ class AuthController
         // =========================
         $result = $this->authService->register(
             $_POST,
-            isset($_POST['rgpd'])
+            isset($_POST['rgpd']),
+            $_FILES['photo_profil'] ?? null
         );
 
         if (!$result['success']) {

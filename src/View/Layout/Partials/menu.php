@@ -46,7 +46,11 @@ $currentPage = $currentPage ?? ''; // fourni par le layout/controller
                            role="button"
                            data-bs-toggle="dropdown"
                            aria-expanded="false">
-                            <i class="bi bi-person-circle"></i>
+                            <?php if (!empty($_SESSION['has_profile_photo'])): ?>
+                                <img src="/index.php?page=media_image&amp;type=profil&amp;id=<?= (int) $_SESSION['id_utilisateur'] ?>" alt="" class="rounded-circle" style="width: 28px; height: 28px; object-fit: cover;">
+                            <?php else: ?>
+                                <i class="bi bi-person-circle"></i>
+                            <?php endif; ?>
                             <span><?= htmlspecialchars($prenom) ?></span>
                         </a>
 

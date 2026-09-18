@@ -61,6 +61,26 @@ $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
             justify-content:center;
             background:#fdf2e7;
         }
+
+        .profile-photo {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #fdf2e7;
+        }
+
+        .profile-photo-placeholder {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: #aa6d27;
+            color: #fff;
+            font-size: 2rem;
+            font-weight: 700;
+        }
     </style>
 </head>
 
@@ -71,6 +91,11 @@ $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     <!-- TOP BAR -->
     <div class="topbar p-4 mb-4 d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-3">
+            <?php if (!empty($hasProfilePhoto)): ?>
+                <img class="profile-photo" src="index.php?page=media_image&amp;type=profil&amp;id=<?= (int) $utilisateur->getIdUtilisateur() ?>" alt="Photo de profil de <?= $e($utilisateur->getPrenom()) ?>">
+            <?php else: ?>
+                <div class="profile-photo-placeholder" aria-hidden="true"><?= $e(mb_strtoupper(mb_substr($utilisateur?->getPrenom() ?? 'U', 0, 1))) ?></div>
+            <?php endif; ?>
             <div class="icon-badge">
                 <i class="bi bi-person-gear fs-4 accent"></i>
             </div>
@@ -102,9 +127,21 @@ $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     <!-- FORMULAIRE -->
     <div class="card card-box p-4">
 
-        <form method="POST" action="index.php?page=modifier_profil">
+        <form method="POST" action="index.php?page=modifier_profil" enctype="multipart/form-data">
 
             <div class="row g-3">
+
+                <div class="col-12">
+                    <label for="photo_profil" class="form-label">Photo de profil <span class="text-muted fw-normal">(facultative)</span></label>
+                    <input id="photo_profil" type="file" name="photo_profil" class="form-control" accept="image/jpeg,image/png,image/webp">
+                    <div class="form-text">JPG, PNG ou WebP — 2 Mo maximum. Une nouvelle photo remplace l’ancienne.</div>
+                    <?php if (!empty($hasProfilePhoto)): ?>
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="supprimer_photo_profil" value="1" id="supprimer_photo_profil">
+                            <label class="form-check-label" for="supprimer_photo_profil">Supprimer ma photo actuelle</label>
+                        </div>
+                    <?php endif; ?>
+                </div>
 
                 <!-- PRÉNOM -->
                 <div class="col-md-6">

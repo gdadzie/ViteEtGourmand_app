@@ -94,14 +94,20 @@
 
                         </div>
 
-                        <form method="POST" action="index.php?page=commander_menu">
-                            <input type="hidden" name="id" value="<?= (int)$menu->getIdMenu() ?>">
+                        <?php if (!isset($_SESSION['id_role']) || (int) $_SESSION['id_role'] === 1): ?>
+                            <form method="POST" action="index.php?page=commander_menu">
+                                <input type="hidden" name="id" value="<?= (int)$menu->getIdMenu() ?>">
 
-                            <button class="btn btn-order btn-sm w-100 py-2">
-                                <i class="bi bi-cart-plus me-1"></i>
-                                Commander
-                            </button>
-                        </form>
+                                <button class="btn btn-order btn-sm w-100 py-2">
+                                    <i class="bi bi-cart-plus me-1"></i>
+                                    Commander
+                                </button>
+                            </form>
+                        <?php else: ?>
+                            <div class="alert alert-light border small mb-0 text-center">
+                                <i class="bi bi-info-circle me-1"></i> La commande est réservée aux clients.
+                            </div>
+                        <?php endif; ?>
 
                     </aside>
 
@@ -122,6 +128,28 @@
             <?php endif; ?>
 
         </section>
+
+        <?php if (!empty($menuPlats)): ?>
+            <section class="menu-gallery px-3 px-md-4 pb-4" aria-label="Composition du menu en images">
+                <h2 class="h5 mb-3">Composition du menu</h2>
+                <div class="row g-3">
+                        <?php foreach ($menuPlats as $plat): ?>
+                            <?php
+                            $labelGalerie = ['entree' => 'Entrée', 'plat' => 'Plat', 'dessert' => 'Dessert'][$plat->getTypePlat() ?? ''] ?? 'Plat';
+                            $hasImage = (string) ($plat->getImagePlat() ?? '') !== '';
+                            ?>
+                            <div class="col-6 col-md-4">
+                                <?php if ($hasImage): ?>
+                                    <a href="/index.php?page=media_image&amp;type=plat&amp;id=<?= (int) $plat->getIdPlat() ?>&amp;name=<?= rawurlencode((string) $plat->getImagePlat()) ?>" target="_blank" rel="noopener">
+                                        <img class="menu-gallery-image" src="/index.php?page=media_image&amp;type=plat&amp;id=<?= (int) $plat->getIdPlat() ?>&amp;name=<?= rawurlencode((string) $plat->getImagePlat()) ?>" alt="<?= $labelGalerie ?> : <?= htmlspecialchars((string) $plat->getNomPlat()) ?>" loading="lazy">
+                                    </a>
+                                <?php endif; ?>
+                                <span class="small fw-semibold d-block mt-1 text-center"><?= $labelGalerie ?> · <?= htmlspecialchars((string) $plat->getNomPlat()) ?></span>
+                            </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
 
     </article>
 

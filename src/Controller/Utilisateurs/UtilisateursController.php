@@ -6,11 +6,13 @@ use Entity\Utilisateurs;
 use PDO;
 use Repository\UtilisateursRepository;
 use Repository\VillesRepository;
+use Repository\MediaRepository;
 
 class UtilisateursController
 {
     private UtilisateursRepository $repo;
     private VillesRepository $villesRepo;
+    private MediaRepository $mediaRepository;
 
     // =========================================================
     // CONSTRUCTEUR
@@ -19,6 +21,7 @@ class UtilisateursController
     {
         $this->repo = new UtilisateursRepository($conn);
         $this->villesRepo = new VillesRepository($conn);
+        $this->mediaRepository = new MediaRepository($conn);
     }
 
     // =========================================================
@@ -66,6 +69,7 @@ class UtilisateursController
         }
 
         $villes = $this->villesRepo->findAll();
+        $hasProfilePhoto = $this->mediaRepository->find('profil', $id) !== null;
 
         require __DIR__ . '/../../View/Account/profil_legacy.php';
     }
@@ -138,6 +142,14 @@ class UtilisateursController
             $id_ville
         );
 
+        try {
+            $this->updateProfilePhoto($id);
+        } catch (\InvalidArgumentException $exception) {
+            $_SESSION['error'] = $exception->getMessage();
+            header('Location: index.php?page=profil');
+            exit;
+        }
+
         if ($ok) {
             $_SESSION['success'] = "Profil mis à jour avec succès";
         } else {
@@ -146,6 +158,41 @@ class UtilisateursController
 
         header('Location: index.php?page=profil');
         exit;
+    }
+
+    /** Enregistre, remplace ou supprime la photo facultative du compte connecté. */
+    private function updateProfilePhoto(int $userId): void
+    {
+        $file = $_FILES['photo_profil'] ?? null;
+        $remove = isset($_POST['supprimer_photo_profil']);
+
+        if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            if ($remove) {
+                $this->mediaRepository->delete('profil', $userId);
+                $_SESSION['has_profile_photo'] = false;
+            }
+            return;
+        }
+
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
+            throw new \InvalidArgumentException("La photo de profil n'a pas pu être envoyée.");
+        }
+        if ((int) ($file['size'] ?? 0) > 2 * 1024 * 1024) {
+            throw new \InvalidArgumentException('La photo de profil ne doit pas dépasser 2 Mo.');
+        }
+
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+        $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+        if (!isset($extensions[$mime])) {
+            throw new \InvalidArgumentException('Choisissez une image JPG, PNG ou WebP.');
+        }
+        $content = file_get_contents($file['tmp_name']);
+        if ($content === false) {
+            throw new \InvalidArgumentException("La photo de profil n'a pas pu être lue.");
+        }
+
+        $this->mediaRepository->save('profil', $userId, 'profil_' . uniqid('', true) . '.' . $extensions[$mime], $mime, $content);
+        $_SESSION['has_profile_photo'] = true;
     }
 
     // =========================================================

@@ -118,6 +118,20 @@ class CommandesController
             exit;
         }
 
+        // Une commande représente l'achat d'un client. L'équipe peut consulter
+        // et traiter les commandes, mais ne peut jamais en créer une, même en
+        // envoyant directement l'URL ou le formulaire.
+        if ((int) ($_SESSION['id_role'] ?? 0) !== 1) {
+            $_SESSION['error'] = 'La commande de menu est réservée aux comptes clients.';
+            $dashboard = match ((int) ($_SESSION['id_role'] ?? 0)) {
+                2 => 'espace_employe',
+                3 => 'espace_admin',
+                default => 'home',
+            };
+            header('Location: index.php?page=' . $dashboard);
+            exit;
+        }
+
         //RÃ©cupÃ©ration des donnÃ©es dans le repository
         $client = $this->utilisateursRepo->readById((int)$idUtilisateur);
 
