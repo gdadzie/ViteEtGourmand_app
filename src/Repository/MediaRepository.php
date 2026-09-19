@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Repository;
 
 use PDO;
+use Service\ImageOptimizer;
 
 final class MediaRepository
 {
@@ -14,6 +15,9 @@ final class MediaRepository
 
     public function save(string $resourceType, int $resourceId, string $filename, string $mimeType, string $content): void
     {
+        $optimized = ImageOptimizer::optimize($content, $resourceType === 'profil');
+        $mimeType = $optimized['mime_type'];
+        $content = $optimized['content'];
         $this->ensureTable();
         $stmt = $this->conn->prepare(
             'INSERT INTO media_images (resource_type, resource_id, filename, mime_type, content)
@@ -51,6 +55,9 @@ final class MediaRepository
     /** Enregistre ou remplace une des trois photos de composition d'un menu. */
     public function saveMenuGalleryImage(int $menuId, string $slot, string $filename, string $mimeType, string $content): void
     {
+        $optimized = ImageOptimizer::optimize($content);
+        $mimeType = $optimized['mime_type'];
+        $content = $optimized['content'];
         $this->ensureGalleryTable();
         $stmt = $this->conn->prepare(
             'INSERT INTO menu_gallery_images (id_menu, gallery_slot, filename, mime_type, content)
