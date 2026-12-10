@@ -5,6 +5,7 @@ namespace Controller\Authentification;
 
 use Service\Authentification\AuthService;
 use Repository\VillesRepository;
+use Repository\CommandesRepository;
 use View\View;
 use PDO;
 
@@ -12,14 +13,13 @@ class AuthController
 {
     private AuthService $authService;
     private VillesRepository $villesRepo;
-    private PDO $conn;
+    private CommandesRepository $commandesRepo;
 
     public function __construct(AuthService $authService, PDO $conn)
     {
-        $this->authService = new AuthService();
+        $this->authService = $authService;
         $this->villesRepo = new VillesRepository($conn);
-
-
+        $this->commandesRepo = new CommandesRepository($conn);
     }
 
     public function connexion(): void
@@ -91,13 +91,19 @@ class AuthController
 
     public function success(): void
     {
-
-
         if ((int)($_SESSION['id_role'] ?? 0) !== 1) {
             $_SESSION['error'] = "AccÃ¨s interdit";
             header('Location: index.php?page=home');
             exit;
         }
+
+        $idUtilisateur = (int) ($_SESSION['id_utilisateur'] ?? 0);
+        if ($idUtilisateur <= 0) {
+            header('Location: index.php?page=connexion');
+            exit;
+        }
+
+        $stats = $this->commandesRepo->getStatistiquesParUtilisateur($idUtilisateur);
         require __DIR__ . '/../../View/Dashboard/client.php';
     }
 

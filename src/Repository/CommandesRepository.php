@@ -221,6 +221,49 @@ class CommandesRepository
         return $commandes;
     }
 
+    /** Renvoie les compteurs du tableau de bord pour un seul client. */
+    public function getStatistiquesParUtilisateur(int $idUtilisateur): array
+    {
+        $stats = [
+            'total' => 0,
+            'en_attente' => 0,
+            'acceptees' => 0,
+            'terminees' => 0,
+        ];
+
+        $stmt = $this->conn->prepare(
+            'SELECT statut, COUNT(*) AS nombre
+             FROM commandes
+             WHERE id_utilisateur = :id_utilisateur
+             GROUP BY statut'
+        );
+        $stmt->execute(['id_utilisateur' => $idUtilisateur]);
+
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $statut = strtolower(strtr(trim((string) $row['statut']), [
+                'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+                'à' => 'a', 'â' => 'a', 'ù' => 'u', 'û' => 'u',
+                'ô' => 'o', 'î' => 'i', 'ï' => 'i', 'ç' => 'c',
+                ' ' => '_',
+            ]));
+            $nombre = (int) $row['nombre'];
+            $stats['total'] += $nombre;
+
+            if (in_array($statut, ['recue', 'en_attente'], true)) {
+                $stats['en_attente'] += $nombre;
+            } elseif ($statut === 'terminee') {
+                $stats['terminees'] += $nombre;
+            } elseif (in_array($statut, [
+                'acceptee', 'payee', 'en_preparation', 'en_livraison',
+                'livree', 'attente_retour', 'en_attente_du_retour_de_materiel',
+            ], true)) {
+                $stats['acceptees'] += $nombre;
+            }
+        }
+
+        return $stats;
+    }
+
     // =========================================================
     // 7. READ - COMMANDE UTILISATEUR PAR ID
     // =========================================================
