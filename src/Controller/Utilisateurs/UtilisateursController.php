@@ -130,22 +130,24 @@ class UtilisateursController
             exit;
         }
 
-        $ok = $this->repo->updateUtilisateur(
-            $id,
-            $prenom,
-            $nom,
-            $email,
-            $telephone,
-            $numero_rue,
-            $nom_rue,
-            (int) $code_postal,
-            $id_ville
-        );
-
         try {
+            $ok = $this->repo->updateUtilisateur(
+                $id,
+                $prenom,
+                $nom,
+                $email,
+                $telephone,
+                $numero_rue,
+                $nom_rue,
+                (int) $code_postal,
+                $id_ville
+            );
             $this->updateProfilePhoto($id);
-        } catch (\InvalidArgumentException $exception) {
-            $_SESSION['error'] = $exception->getMessage();
+        } catch (\Throwable $exception) {
+            error_log('Mise à jour du profil impossible : ' . $exception->getMessage());
+            $_SESSION['error'] = $exception instanceof \InvalidArgumentException
+                ? $exception->getMessage()
+                : 'La mise à jour du profil a échoué. Vérifiez la configuration serveur et réessayez.';
             header('Location: index.php?page=profil');
             exit;
         }
